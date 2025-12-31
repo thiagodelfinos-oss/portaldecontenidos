@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clase Interactiva</title>
+
+    <!-- BIBLIOTECAS VISUAIS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- ESTILOS CUSTOMIZADOS -->
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc; 
+            color: #1e293b; 
+        }
+        
+        html { scroll-behavior: smooth; }
+        
+        /* Personalización de la barra de desplazamiento */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Efecto de cristal en el menú */
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Animaciones */
+        .fade-in { animation: fadeIn 0.8s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Estilos del Quiz */
+        .quiz-option { transition: all 0.2s ease; }
+        .quiz-option:hover { background-color: #f1f5f9; }
+        .quiz-option.selected { background-color: #eff6ff; border-color: #3b82f6; color: #1d4ed8; font-weight: 500; }
+        .quiz-option.correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #15803d !important; }
+        .quiz-option.wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c !important; opacity: 0.7; }
+        
+        /* Reproductor de Audio */
+        .audio-track.playing { border-left: 4px solid #3b82f6; background-color: #eff6ff; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- ================= PANTALLA DE BLOQUEO (VISIBLE POR DEFECTO) ================= -->
+    <div id="access-denied-screen" class="fixed inset-0 bg-slate-100 z-50 flex flex-col items-center justify-center p-4 text-center">
+        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full border border-slate-200">
+            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Contenido Protegido</h2>
+            <p class="text-slate-500 mb-6 text-sm">Ingrese su contraseña para desbloquear la clase.</p>
+            
+            <!-- Formulario de Acceso Directo -->
+            <div class="text-left space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Su Nombre</label>
+                    <input type="text" id="direct-user" placeholder="Ej: Juan Pérez" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Contraseña de la Clase</label>
+                    <input type="password" id="direct-pass" placeholder="Contraseña (ej: 123)" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:border-blue-500 outline-none" onkeypress="if(event.key === 'Enter') liberarAcessoDireto()">
+                </div>
+                <p id="login-error" class="text-red-500 text-xs hidden"><i class="fas fa-exclamation-triangle"></i> Contraseña incorrecta</p>
+                <button onclick="liberarAcessoDireto()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-blue-200 mt-2">
+                    Entrar a la Clase
+                </button>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100">
+                <a href="https://portaldecontenidosbrpy.on.drv.tw/Documentos/contenidos/portal_aulas.html" class="text-xs text-slate-400 hover:text-blue-500">Volver al Portal Principal</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CONTENIDO REAL DE LA PÁGINA (OCULTO POR DEFECTO) ================= -->
+    <div id="page-content" class="hidden">
+        <!-- ================= NAVEGACIÓN SUPERIOR ================= -->
+        <nav class="fixed top-0 w-full z-40 glass shadow-sm" id="navbar">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16 items-center">
+                    
+                    <!-- Botón Inicio -->
+                    <a href="https://portaldecontenidosbrpy.on.drv.tw/Documentos/contenidos/portal_aulas.html" class="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors font-medium">
+                        <i class="fas fa-arrow-left"></i> <span class="hidden sm:inline">Portal</span>
+                    </a>
+
+                    <!-- Enlaces del Menú (Desktop) -->
+                    <div class="hidden md:flex space-x-6 text-sm font-medium text-slate-500 items-center">
+                        <a href="#video-section" class="hover:text-blue-600 transition-colors">Vídeo</a>
+                        <a href="#slides-section" class="hover:text-blue-600 transition-colors">Slides</a>
+                        <a href="#quiz-section" class="hover:text-blue-600 transition-colors">Quiz</a>
+                        <a href="#audio-section" class="hover:text-blue-600 transition-colors">Audios</a>
+                        <a href="#materials-section" class="hover:text-blue-600 transition-colors">Materiales</a>
+                        <a href="#gallery-section" class="hover:text-blue-600 transition-colors">Galería</a>
+
+                        <span class="h-4 w-px bg-slate-300 mx-2"></span>
+
+                        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-blue-600 transition-colors flex items-center gap-1 group">
+                            <i class="fas fa-arrow-up group-hover:-translate-y-0.5 transition-transform"></i>
+                        </button>
+                    </div>
+
+                    <!-- Área del Usuario -->
+                    <div class="flex items-center gap-4">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Conectado como</p>
+                            <p id="nav-user-name" class="text-sm font-bold text-blue-600 leading-none">...</p>
+                        </div>
+                        
+                        <button onclick="fazerLogout()" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-100 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2">
+                            <i class="fas fa-sign-out-alt"></i> <span class="hidden md:inline">Salir</span>
+                        </button>
+                        
+                        <button onclick="toggleMobileMenu()" class="md:hidden text-slate-600 p-2 text-xl ml-1">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Menú Móvil -->
+            <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-200 shadow-lg absolute w-full">
+                <div class="px-4 py-4 space-y-3 text-sm font-medium text-slate-600 flex flex-col">
+                    <a href="#video-section" onclick="toggleMobileMenu()">Vídeo</a>
+                    <a href="#slides-section" onclick="toggleMobileMenu()">Slides</a>
+                    <a href="#quiz-section" onclick="toggleMobileMenu()">Quiz</a>
+                    <a href="#audio-section" onclick="toggleMobileMenu()">Audios</a>
+                    <a href="#materials-section" onclick="toggleMobileMenu()">Materiales</a>
+                    <a href="#gallery-section" onclick="toggleMobileMenu()">Galería</a>
+                    <div class="border-t border-slate-100 my-1"></div>
+                    <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); toggleMobileMenu(); return false;" class="text-blue-600 flex items-center gap-2">
+                        <i class="fas fa-arrow-up"></i> Volver al Inicio
+                    </a>
+                    <button onclick="fazerLogout()" class="text-red-500 pt-2 flex items-center gap-2 w-full text-left font-bold">
+                        <i class="fas fa-sign-out-alt"></i> Salir de la Clase
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- ================= CABECERA DE LA CLASE ================= -->
+        <header class="pt-24 pb-12 bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="w-full md:w-1/4 flex justify-center md:justify-start">
+                    <img id="school-logo" src="" alt="Logo Escuela" class="h-24 object-contain opacity-0 transition-opacity duration-500">
+                </div>
+                <div class="w-full md:w-2/4 text-center">
+                    <span class="text-blue-600 font-semibold tracking-wider text-xs uppercase mb-2 block">Tema de la Clase</span>
+                    <h1 id="lesson-title" class="text-3xl md:text-4xl font-bold text-slate-900 leading-tight">...</h1>
+                    <p id="lesson-subtitle" class="mt-2 text-slate-500 font-light"></p>
+                </div>
+                <div class="w-full md:w-1/4 flex justify-center md:justify-end">
+                    <img id="center-logo" src="" alt="Logo Centro" class="h-24 object-contain opacity-0 transition-opacity duration-500">
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= CONTENIDO PRINCIPAL ================= -->
+        <main class="max-w-5xl mx-auto px-4 py-12 space-y-20">
+
+            <!-- 1. SECCIÓN VÍDEO -->
+            <section id="video-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-red-100 text-red-600 rounded-lg"><i class="fas fa-play"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Clase en Vídeo</h2>
+                </div>
+                <div class="relative w-full rounded-2xl overflow-hidden shadow-2xl bg-black aspect-video">
+                    <iframe id="video-frame" class="w-full h-full hidden" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    <video id="local-video" class="w-full h-full hidden" controls>
+                        <source src="" type="video/mp4">
+                        Su navegador no soporta la etiqueta de video.
+                    </video>
+                </div>
+            </section>
+
+            <!-- 2. SEÇÃO SLIDES -->
+            <section id="slides-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-orange-100 text-orange-600 rounded-lg"><i class="fas fa-layer-group"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Material de Apoyo (Slides)</h2>
+                </div>
+                <div class="bg-white p-2 rounded-2xl shadow-lg border border-slate-100">
+                    <div class="relative w-full aspect-[4/3] md:aspect-[16/9] bg-slate-100 rounded-xl overflow-hidden">
+                        <iframe id="slide-frame" class="w-full h-full" src="" frameborder="0"></iframe>
+                        <div id="no-slide-msg" class="absolute inset-0 flex items-center justify-center bg-slate-50 text-slate-400 hidden">
+                            <p>Slides no disponibles</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. SEÇÃO QUIZ -->
+            <section id="quiz-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-indigo-100 text-indigo-600 rounded-lg"><i class="fas fa-brain"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Quiz Interactivo</h2>
+                </div>
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden min-h-[300px] flex flex-col">
+                    <div class="bg-slate-50 px-8 py-6 border-b border-slate-100 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-700">Pon a prueba tu conocimiento</h3>
+                        <span id="quiz-progress" class="bg-white px-3 py-1 rounded border border-slate-200 text-xs font-bold text-slate-600">0/0</span>
+                    </div>
+                    <div id="quiz-container" class="p-8 flex-grow flex flex-col justify-center">
+                        <!-- Preguntas via JS -->
+                    </div>
+                    <div class="bg-slate-50 px-8 py-6 border-t border-slate-100 flex justify-between items-center" id="quiz-controls">
+                        <button id="btn-prev" onclick="changeQuestion(-1)" class="text-slate-500 hover:text-indigo-600 font-medium text-sm disabled:opacity-30">Anterior</button>
+                        <button id="btn-next" onclick="changeQuestion(1)" class="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-6 py-2 rounded-lg font-bold text-sm transition-colors">Siguiente</button>
+                        <button id="btn-finish" onclick="submitQuiz()" class="hidden bg-green-600 text-white hover:bg-green-700 px-6 py-2 rounded-lg font-bold text-sm transition-colors shadow-lg">Finalizar</button>
+                    </div>
+                    <div id="quiz-result" class="hidden p-8 flex items-center justify-between bg-white w-full">
+                        <div class="flex items-center gap-4">
+                            <div id="score-circle" class="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold border-4">0</div>
+                            <div>
+                                <h4 id="result-title" class="text-lg font-bold">Resultado</h4>
+                                <p id="result-msg" class="text-sm text-slate-500">Msg</p>
+                            </div>
+                        </div>
+                        <button onclick="resetQuiz()" class="text-slate-500 hover:text-indigo-600 text-sm font-bold"><i class="fas fa-redo"></i> Reintentar</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. SECCIÓN AUDIOS -->
+            <section id="audio-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-purple-100 text-purple-600 rounded-lg"><i class="fas fa-headphones"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Audios</h2>
+                </div>
+                <div id="audio-list" class="grid gap-4 md:grid-cols-2">
+                    <!-- Via JS -->
+                </div>
+            </section>
+
+            <!-- 5. SECCIÓN MATERIALES -->
+            <section id="materials-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-cyan-100 text-cyan-600 rounded-lg"><i class="fas fa-file-alt"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Lectura Complementaria</h2>
+                </div>
+                <div id="materials-list" class="grid gap-4 md:grid-cols-2">
+                    <!-- Via JS -->
+                </div>
+            </section>
+
+            <!-- 6. SECCIÓN GALERÍA -->
+            <section id="gallery-section" class="fade-in scroll-mt-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="p-2 bg-green-100 text-green-600 rounded-lg"><i class="fas fa-images"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Galería</h2>
+                </div>
+                <div id="gallery-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Via JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-white border-t border-slate-200 py-8 mt-12 text-center text-slate-400 text-sm">
+            <p>&copy; 2024 Plataforma de Enseñanza. Todos los derechos reservados.</p>
+        </footer>
+    </div>
+
+    <!-- Modal Lightbox -->
+    <div id="lightbox" class="fixed inset-0 bg-black/95 z-50 hidden flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded shadow-2xl">
+        <button class="absolute top-4 right-4 text-white text-3xl">&times;</button>
+    </div>
+
+    <!-- ================= JAVASCRIPT / DATOS ================= -->
+    <script>
+        
+        /* ===================================================================
+           ⬇️ ÁREA DE EDICIÓN DEL PROFESOR (TRADUCIDO) ⬇️
+           ===================================================================
+        */
+
+        const aulaData = {
+            titulo: "Introducción a la Física Cuántica",
+            subtitulo: "Entendiendo la dualidad onda-partícula y el principio de incertidumbre.",
+            logoEscola: "https://media.canva.com/v2/image-resize/format:PNG/height:550/quality:100/uri:ifs%3A%2F%2FM%2Fd6ee6411-21e9-4779-8f45-4276cb8d5c5e/watermark:F/width:550?csig=AAAAAAAAAAAAAAAAAAAAAAYOc_TQkA12NuhFs2WisTmsNKzmKS4XWptZgBr8Tk0S&exp=1767163138&osig=AAAAAAAAAAAAAAAAAAAAANkZ_qwPl8J48oRGQahNigS69nMV6Li2CnS5zPjQvVnr&signer=media-rpc&x-canva-quality=thumbnail_large.png",
+            logoCentro: "auxiliar/logos/logo2.png",
+            videoUrl: "auxiliar/video/video1.mp4",
+            slideUrl: "auxiliar/slide/slide1.pdf",
+
+            audios: [
+                { 
+                    titulo: "Parte 1: El Experimento de la Doble Rendija", 
+                    url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", 
+                    duracao: "05:30" 
+                },
+                { 
+                    titulo: "Parte 2: El Gato de Schrödinger", 
+                    url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", 
+                    duracao: "08:15" 
+                }
+            ],
+
+            materiais: [
+                { titulo: "Artículo Completo: Mecánica Ondulatoria", url: "#", tipo: "pdf" },
+                { titulo: "Lista de Ejercicios Resueltos", url: "#", tipo: "doc" },
+                { titulo: "Resumen de la Clase (Slides)", url: "#", tipo: "ppt" }
+            ],
+
+            galeria: [
+                "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&q=80&w=600",
+                "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=600",
+                "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=600"
+            ],
+
+            quiz: [
+                {
+                    pergunta: "¿Qué demuestra el experimento de la doble rendija sobre la luz?",
+                    opcoes: [
+                        "Que es solo una partícula",        
+                        "Que es solo una onda",             
+                        "Que posee un comportamiento dual",
+                        "Que no existe en el vacío"        
+                    ],
+                    correta: 2 
+                },
+                {
+                    pergunta: "¿Quién formuló el Principio de Incertidumbre?",
+                    opcoes: ["Albert Einstein", "Werner Heisenberg", "Niels Bohr", "Erwin Schrödinger"],
+                    correta: 1
+                }
+            ]
+        };
+
+        const senhasPermitidas = ["123", "admin", "3b", "profesor"];
+
+        /* ===================================================================
+           ⛔ FIN DE LA ÁREA DE EDICIÓN
+           ===================================================================
+        */
+
+        let currentQuizIndex = 0;
+        let userAnswers = {};
+        let currentAudioPlayer = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const dadosUsuario = JSON.parse(sessionStorage.getItem('usuarioLogado'));
+            const conteudo = document.getElementById('page-content');
+            const bloqueio = document.getElementById('access-denied-screen');
+
+            if (dadosUsuario) {
+                conteudo.classList.remove('hidden');
+                bloqueio.classList.add('hidden');
+                document.getElementById('nav-user-name').innerText = dadosUsuario.nomeExibicao;
+                renderizarPagina();
+            } else {
+                conteudo.classList.add('hidden');
+                bloqueio.classList.remove('hidden');
+            }
+        });
+
+        function liberarAcessoDireto() {
+            const nomeInput = document.getElementById('direct-user').value.trim() || "Alumno Invitado";
+            const senhaInput = document.getElementById('direct-pass').value.trim();
+            const erroMsg = document.getElementById('login-error');
+
+            if (senhasPermitidas.includes(senhaInput)) {
+                sessionStorage.setItem('usuarioLogado', JSON.stringify({
+                    user: 'guest',
+                    nomeExibicao: nomeInput
+                }));
+
+                erroMsg.classList.add('hidden');
+                document.getElementById('nav-user-name').innerText = nomeInput;
+                document.getElementById('access-denied-screen').classList.add('hidden');
+                document.getElementById('page-content').classList.remove('hidden');
+                
+                renderizarPagina();
+            } else {
+                erroMsg.classList.remove('hidden');
+                const box = document.querySelector('#access-denied-screen > div');
+                box.classList.add('animate-pulse');
+                setTimeout(() => box.classList.remove('animate-pulse'), 500);
+            }
+        }
+        
+        function fazerLogout() {
+            sessionStorage.removeItem('usuarioLogado');
+            window.location.reload();
+        }
+
+        function renderizarPagina() {
+            document.getElementById('lesson-title').innerText = aulaData.titulo;
+            document.getElementById('lesson-subtitle').innerText = aulaData.subtitulo;
+            document.title = aulaData.titulo + " - Clase Online";
+
+            const logoEscola = document.getElementById('school-logo');
+            const logoCentro = document.getElementById('center-logo');
+            if(aulaData.logoEscola) { logoEscola.src = aulaData.logoEscola; logoEscola.classList.remove('opacity-0'); }
+            if(aulaData.logoCentro) { logoCentro.src = aulaData.logoCentro; logoCentro.classList.remove('opacity-0'); }
+
+            const videoUrl = aulaData.videoUrl;
+            const iframe = document.getElementById('video-frame');
+            const localVideo = document.getElementById('local-video');
+
+            if (videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be')) {
+                iframe.src = formatarYoutubeUrl(videoUrl);
+                iframe.classList.remove('hidden');
+                localVideo.classList.add('hidden');
+                localVideo.pause();
+            } else {
+                localVideo.src = videoUrl;
+                localVideo.classList.remove('hidden');
+                iframe.classList.add('hidden');
+                iframe.src = ""; 
+            }
+
+            const slideFrame = document.getElementById('slide-frame');
+            if (aulaData.slideUrl) {
+                slideFrame.src = aulaData.slideUrl;
+            } else {
+                slideFrame.classList.add('hidden');
+                document.getElementById('no-slide-msg').classList.remove('hidden');
+            }
+
+            const audioContainer = document.getElementById('audio-list');
+            audioContainer.innerHTML = ''; 
+            
+            if (aulaData.audios && aulaData.audios.length > 0) {
+                aulaData.audios.forEach((audio, idx) => {
+                    audioContainer.innerHTML += `
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between group audio-track" id="audio-track-${idx}">
+                            <div class="flex items-center gap-4">
+                                <button onclick="tocarAudio('${audio.url}', ${idx})" class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all">
+                                    <i class="fas fa-play" id="btn-icon-${idx}"></i>
+                                </button>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 text-sm">${audio.titulo}</h4>
+                                    <span class="text-xs text-slate-400 font-mono">${audio.duracao}</span>
+                                </div>
+                            </div>
+                            <div class="h-1 flex-1 mx-4 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="progress-${idx}" class="h-full bg-blue-500 w-0 transition-all duration-300"></div>
+                            </div>
+                        </div>`;
+                });
+            } else {
+                audioContainer.innerHTML = '<p class="text-slate-400 text-sm col-span-2 text-center">No hay audios disponibles.</p>';
+            }
+            
+            const matContainer = document.getElementById('materials-list');
+            matContainer.innerHTML = '';
+
+            if (aulaData.materiais && aulaData.materiais.length > 0) {
+                aulaData.materiais.forEach(mat => {
+                    let icon = 'fa-file';
+                    let color = 'text-slate-500 bg-slate-100';
+                    const tipo = mat.tipo ? mat.tipo.toLowerCase() : '';
+                    if(tipo === 'pdf') { icon = 'fa-file-pdf'; color = 'text-red-500 bg-red-100'; }
+                    else if(tipo === 'doc') { icon = 'fa-file-word'; color = 'text-blue-500 bg-blue-100'; }
+                    else if(tipo === 'ppt') { icon = 'fa-file-powerpoint'; color = 'text-orange-500 bg-orange-100'; }
+                    else if(tipo === 'xls') { icon = 'fa-file-excel'; color = 'text-green-500 bg-green-100'; }
+
+                    matContainer.innerHTML += `
+                        <a href="${mat.url}" target="_blank" class="block group">
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition-all flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-lg ${color} flex items-center justify-center text-xl">
+                                        <i class="fas ${icon}"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-slate-800 text-sm group-hover:text-blue-600 transition-colors">${mat.titulo}</h4>
+                                        <span class="text-xs text-slate-400 font-mono uppercase font-bold tracking-wider">${tipo}</span>
+                                    </div>
+                                </div>
+                                <div class="text-slate-300 group-hover:text-blue-500 bg-slate-50 p-2 rounded-full">
+                                    <i class="fas fa-download"></i>
+                                </div>
+                            </div>
+                        </a>`;
+                });
+            }
+
+            const galeriaContainer = document.getElementById('gallery-grid');
+            galeriaContainer.innerHTML = '';
+
+            if (aulaData.galeria && aulaData.galeria.length > 0) {
+                aulaData.galeria.forEach(img => {
+                    galeriaContainer.innerHTML += `
+                        <div class="aspect-square rounded-xl overflow-hidden cursor-pointer shadow-sm relative group" onclick="abrirLightbox('${img}')">
+                            <img src="${img}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <i class="fas fa-search-plus text-white text-2xl drop-shadow-lg"></i>
+                            </div>
+                        </div>`;
+                });
+            }
+            
+            iniciarQuiz();
+        }
+
+        function iniciarQuiz() {
+            if(!aulaData.quiz || aulaData.quiz.length === 0) {
+                document.getElementById('quiz-container').innerHTML = '<p class="text-center text-slate-400">No hay quiz configurado.</p>';
+                return;
+            }
+            renderizarQuestao();
+        }
+
+        function renderizarQuestao() {
+            const q = aulaData.quiz[currentQuizIndex];
+            const total = aulaData.quiz.length;
+            document.getElementById('quiz-progress').innerText = `${currentQuizIndex + 1}/${total}`;
+            
+            const btnNext = document.getElementById('btn-next');
+            const btnFinish = document.getElementById('btn-finish');
+            const btnPrev = document.getElementById('btn-prev');
+
+            btnPrev.disabled = currentQuizIndex === 0;
+            if(currentQuizIndex === total - 1) {
+                btnNext.classList.add('hidden');
+                btnFinish.classList.remove('hidden');
+            } else {
+                btnNext.classList.remove('hidden');
+                btnFinish.classList.add('hidden');
+            }
+
+            const container = document.getElementById('quiz-container');
+            let html = `
+                <div class="animate-fade-in">
+                    <h4 class="text-xl font-semibold text-slate-800 mb-6">
+                        <span class="text-indigo-500 font-bold mr-2">${currentQuizIndex + 1}.</span> ${q.pergunta}
+                    </h4>
+                    <div class="grid gap-3">
+            `;
+
+            q.opcoes.forEach((opt, idx) => {
+                const isSelected = userAnswers[currentQuizIndex] === idx;
+                const activeClass = isSelected ? 'selected border-indigo-500' : 'border-slate-300';
+                const dotClass = isSelected ? 'opacity-100 scale-100' : 'opacity-0 scale-0';
+                html += `
+                    <button onclick="selecionarOpcao(${idx})" class="quiz-option w-full text-left p-4 rounded-xl border border-slate-200 text-slate-600 hover:border-indigo-300 flex items-center gap-3 group transition-all ${isSelected ? 'selected' : ''}">
+                        <div class="w-6 h-6 rounded-full border-2 ${activeClass} flex items-center justify-center transition-colors">
+                            <div class="w-2.5 h-2.5 rounded-full bg-indigo-500 transition-all transform ${dotClass}"></div>
+                        </div>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            });
+            html += `</div></div>`;
+            container.innerHTML = html;
+        }
+
+        function selecionarOpcao(idx) {
+            userAnswers[currentQuizIndex] = idx;
+            renderizarQuestao();
+        }
+
+        function changeQuestion(dir) {
+            currentQuizIndex += dir;
+            renderizarQuestao();
+        }
+
+        function submitQuiz() {
+            let acertos = 0;
+            const total = aulaData.quiz.length;
+            aulaData.quiz.forEach((q, i) => { if(userAnswers[i] === q.correta) acertos++; });
+
+            const porcentagem = Math.round((acertos / total) * 100);
+            const score = Math.round((acertos / total) * 10);
+
+            document.getElementById('quiz-controls').classList.add('hidden');
+            document.getElementById('quiz-container').innerHTML = '';
+            document.getElementById('quiz-result').classList.remove('hidden');
+
+            const scoreCircle = document.getElementById('score-circle');
+            const resultTitle = document.getElementById('result-title');
+            const resultMsg = document.getElementById('result-msg');
+
+            scoreCircle.innerText = score;
+
+            if (porcentagem === 100) {
+                scoreCircle.className = "w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-emerald-500 text-emerald-600 bg-emerald-50";
+                resultTitle.innerText = "¡Perfecto!";
+                resultTitle.className = "text-lg font-bold text-emerald-700";
+                resultMsg.innerHTML = `Has acertado <b>${acertos}</b> de <b>${total}</b> preguntas. ¡Felicitaciones!`;
+            } else if (porcentagem > 50) {
+                scoreCircle.className = "w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-blue-500 text-blue-600 bg-blue-50";
+                resultTitle.innerText = "¡Muy bien!";
+                resultTitle.className = "text-lg font-bold text-blue-700";
+                resultMsg.innerHTML = `Has acertado <b>${acertos}</b> de <b>${total}</b> preguntas. ¡Sigue así!`;
+            } else {
+                scoreCircle.className = "w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-orange-500 text-orange-600 bg-orange-50";
+                resultTitle.innerText = "¿Vamos a repasar?";
+                resultTitle.className = "text-lg font-bold text-orange-700";
+                resultMsg.innerHTML = `Has acertado <b>${acertos}</b> de <b>${total}</b> preguntas. Inténtalo de nuevo.`;
+            }
+        }
+
+        function resetQuiz() {
+            currentQuizIndex = 0;
+            userAnswers = {};
+            document.getElementById('quiz-controls').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            renderizarQuestao();
+        }
+
+        function tocarAudio(url, idx) {
+            if(currentAudioPlayer) {
+                currentAudioPlayer.pause();
+                document.querySelectorAll('.fa-pause').forEach(i => { i.classList.remove('fa-pause'); i.classList.add('fa-play'); });
+                document.querySelectorAll('.audio-track').forEach(d => d.classList.remove('playing'));
+            }
+            if(currentAudioPlayer && currentAudioPlayer.src === url && !currentAudioPlayer.paused) return;
+
+            const player = new Audio(url);
+            currentAudioPlayer = player;
+            player.play();
+
+            const btnIcon = document.getElementById(`btn-icon-${idx}`);
+            const trackDiv = document.getElementById(`audio-track-${idx}`);
+            const progress = document.getElementById(`progress-${idx}`);
+
+            btnIcon.classList.remove('fa-play');
+            btnIcon.classList.add('fa-pause');
+            trackDiv.classList.add('playing');
+
+            player.ontimeupdate = () => {
+                const pct = (player.currentTime / player.duration) * 100;
+                progress.style.width = pct + '%';
+            };
+
+            player.onended = () => {
+                btnIcon.classList.remove('fa-pause');
+                btnIcon.classList.add('fa-play');
+                trackDiv.classList.remove('playing');
+                progress.style.width = '0%';
+            };
+        }
+
+        function formatarYoutubeUrl(url) {
+            if (!url) return "";
+            if (url.includes("/embed/")) return url;
+            const regExp = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            const match = url.match(regExp);
+            if (match && match[1]) return `https://www.youtube.com/embed/${match[1]}?rel=0`;
+            return url;
+        }
+
+        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+        function abrirLightbox(src) { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox').classList.remove('hidden'); }
+    </script>
+</body>
+</html>

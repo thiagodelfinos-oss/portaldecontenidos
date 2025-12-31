@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Contenidos</title>
+    
+    <!-- BIBLIOTECAS VISUAIS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- ESTILOS CUSTOMIZADOS -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        
+        /* Efeito de vidro no header */
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Hover no Card */
+        .aula-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .aula-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        
+        /* Imagem do Card com Zoom suave */
+        .card-image-container img { transition: transform 0.5s ease; }
+        .aula-card:hover .card-image-container img { transform: scale(1.05); }
+
+        /* Animação de entrada */
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ================= NAVEGACIÓN ================= -->
+    <nav class="fixed top-0 w-full z-40 glass shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <!-- Logo / Título del Portal -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white text-xl shadow-lg">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-xl text-slate-800 leading-none">Portal de Contenidos</h1>
+                        <span class="text-xs text-slate-500 font-medium tracking-wide uppercase">Biblioteca de Clases</span>
+                    </div>
+                </div> 
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= ENCABEZADO / HERO ================= -->
+    <header class="pt-32 pb-16 bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">¡Aquí encontrarás el contenido de tus clases!</h2>
+            <p class="text-slate-500 text-lg max-w-2xl mx-auto font-light">
+                Explora nuestra colección de clases interactivas. Haz clic en una tarjeta para acceder al contenido (se requiere contraseña en la siguiente pantalla).
+            </p>
+        </div>
+    </header>
+
+    <!-- ================= ÁREA DE FILTROS ================= -->
+    <section class="sticky top-20 z-30 bg-slate-50/95 backdrop-blur border-b border-slate-200 py-4 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+            
+            <!-- Barra de Búsqueda -->
+            <div class="relative w-full md:w-96">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="search-input" placeholder="Buscar por título o tema..." 
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm shadow-sm"
+                    oninput="filtrarAulas()">
+            </div>
+
+            <!-- Filtros Dropdown -->
+            <div class="flex gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+                <select id="filter-materia" onchange="filtrarAulas()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm focus:border-blue-500 outline-none cursor-pointer shadow-sm hover:border-blue-400 transition-colors">
+                    <option value="">Todas las Materias</option>
+                    <!-- Opções preenchidas via JS -->
+                </select>
+
+                <select id="filter-nivel" onchange="filtrarAulas()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm focus:border-blue-500 outline-none cursor-pointer shadow-sm hover:border-blue-400 transition-colors">
+                    <option value="">Todos los Niveles</option>
+                    <option value="Principiante">Principiante</option>
+                    <option value="Intermedio">Intermedio</option>
+                    <option value="Avanzado">Avanzado</option>
+                </select>
+            </div>
+
+            <div class="text-sm text-slate-500 whitespace-nowrap hidden lg:block">
+                Mostrando <span id="count-display" class="font-bold text-slate-800">0</span> clases
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= GRID DE CLASES ================= -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-12 w-full">
+        
+        <!-- Grid Container -->
+        <div id="aulas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Cards inseridos via JS -->
+        </div>
+
+        <!-- Estado Vacío (Sin resultados) -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <div class="inline-block p-6 rounded-full bg-slate-100 mb-4">
+                <i class="fas fa-search text-4xl text-slate-300"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-700">No se encontraron clases</h3>
+            <p class="text-slate-500 mt-2">Intenta ajustar tus filtros o búsqueda.</p>
+            <button onclick="limparFiltros()" class="mt-6 text-blue-600 font-semibold hover:underline">Limpiar Filtros</button>
+        </div>
+
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-slate-400 text-sm">&copy; 2026 Portal de Contenidos. 1º Sgt Delfino.</p>
+            <div class="flex gap-4">
+                <a href="#" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"><i class="fab fa-youtube"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= JAVASCRIPT / DATOS ================= -->
+    <script>
+
+        /* ===================================================================
+           ⬇️ BANCO DE DATOS DE LAS CLASES (TRADUCIDO) ⬇️
+           ===================================================================
+        */
+        
+        const aulasDatabase = [
+            {
+                id: 1,
+                titulo: "Presentación de la Escuela de Sargentos de las Armas de Brasil",
+                descricao: "Presentación de la formación del Sargento del Ejército Brasileño y de la carrera profesional en el EB.",
+                materia: "Institucional",
+                nivel: "Principiante",
+                tempo: "20 min",
+                imagem: "https://media.canva.com/v2/image-resize/format:PNG/height:533/quality:100/uri:ifs%3A%2F%2FM%2Fdf4e687f-8791-4637-8698-3178d52c3049/watermark:F/width:800?csig=AAAAAAAAAAAAAAAAAAAAAEJcsKVUBvOvH5v3n-_nlQ9Trix6ge0YwiyPjjNFx3Mn&exp=1767163030&osig=AAAAAAAAAAAAAAAAAAAAAIETJTO7JU4o_I1KSkSB8GzatdX8OkzzmmhrtfMlB2GP&signer=media-rpc&x-canva-quality=screen",
+                url: "aulas/aula_1/aula_interativa.html" 
+            },
+            {
+                id: 2,
+                titulo: "Revolución Francesa",
+                descricao: "Un análisis profundo sobre las causas y consecuencias de la toma de la Bastilla.",
+                materia: "Historia",
+                nivel: "Intermedio",
+                tempo: "40 min",
+                imagem: "https://images.unsplash.com/photo-1569091791842-7cf9646db192?auto=format&fit=crop&q=80&w=800",
+                url: "#" 
+            },
+            {
+                id: 3,
+                titulo: "Biología Celular: Mitocondrias",
+                descricao: "Cómo funciona la respiración celular y la generación de energía en los organismos.",
+                materia: "Biología",
+                nivel: "Principiante",
+                tempo: "30 min",
+                imagem: "https://images.unsplash.com/photo-1530210124550-912dc1381cb8?auto=format&fit=crop&q=80&w=800",
+                url: "#"
+            },
+            {
+                id: 4,
+                titulo: "Matemática Financiera Básica",
+                descricao: "Aprende sobre interés simple, compuesto y cómo gestionar inversiones.",
+                materia: "Matemáticas",
+                nivel: "Principiante",
+                tempo: "60 min",
+                imagem: "https://images.unsplash.com/photo-1554224155-984067941b71?auto=format&fit=crop&q=80&w=800",
+                url: "#"
+            },
+            {
+                id: 5,
+                titulo: "Literatura Brasileña: Modernismo",
+                descricao: "La Semana del 22 y sus impactos en la cultura y el arte brasileños.",
+                materia: "Literatura",
+                nivel: "Intermedio",
+                tempo: "45 min",
+                imagem: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=800",
+                url: "#"
+            },
+            {
+                id: 6,
+                titulo: "Geometría Espacial",
+                descricao: "Cálculo de volumen y área de prismas, cilindros y esferas.",
+                materia: "Matemáticas",
+                nivel: "Avanzado",
+                tempo: "55 min",
+                imagem: "https://images.unsplash.com/photo-1596495577886-d920f1fb7238?auto=format&fit=crop&q=80&w=800",
+                url: "#"
+            }
+        ];
+
+        const grid = document.getElementById('aulas-grid');
+        const emptyState = document.getElementById('empty-state');
+        const filterMateria = document.getElementById('filter-materia');
+        const filterNivel = document.getElementById('filter-nivel');
+        const searchInput = document.getElementById('search-input');
+        const countDisplay = document.getElementById('count-display');
+
+        window.onload = () => {
+            popularFiltroMaterias();
+            renderizarCards(aulasDatabase);
+        };
+
+        function popularFiltroMaterias() {
+            const materias = [...new Set(aulasDatabase.map(aula => aula.materia))].sort();
+            materias.forEach(mat => {
+                const option = document.createElement('option');
+                option.value = mat;
+                option.innerText = mat;
+                filterMateria.appendChild(option);
+            });
+        }
+
+        function filtrarAulas() {
+            const termo = searchInput.value.toLowerCase();
+            const materiaSelecionada = filterMateria.value;
+            const nivelSelecionado = filterNivel.value;
+
+            const aulasFiltradas = aulasDatabase.filter(aula => {
+                const matchTexto = aula.titulo.toLowerCase().includes(termo) || 
+                                   aula.descricao.toLowerCase().includes(termo);
+                const matchMateria = materiaSelecionada === "" || aula.materia === materiaSelecionada;
+                const matchNivel = nivelSelecionado === "" || aula.nivel === nivelSelecionado;
+
+                return matchTexto && matchMateria && matchNivel;
+            });
+
+            renderizarCards(aulasFiltradas);
+        }
+
+        function limparFiltros() {
+            searchInput.value = "";
+            filterMateria.value = "";
+            filterNivel.value = "";
+            filtrarAulas();
+        }
+
+        function renderizarCards(lista) {
+            grid.innerHTML = "";
+            countDisplay.innerText = lista.length;
+
+            if (lista.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            lista.forEach((aula, index) => {
+                const badgeColor = "bg-blue-100 text-blue-700";
+                
+                let nivelColor = "bg-slate-100 text-slate-600";
+                if(aula.nivel === "Principiante") nivelColor = "bg-emerald-100 text-emerald-700";
+                if(aula.nivel === "Intermedio") nivelColor = "bg-orange-100 text-orange-700";
+                if(aula.nivel === "Avanzado") nivelColor = "bg-purple-100 text-purple-700";
+
+                const delay = index * 50; 
+
+                const cardHTML = `
+                    <div class="aula-card bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col h-full fade-in" style="animation-delay: ${delay}ms">
+                        <a href="${aula.url}" class="card-image-container relative h-48 overflow-hidden bg-slate-200 block cursor-pointer">
+                            <img src="${aula.imagem}" alt="${aula.titulo}" class="w-full h-full object-cover">
+                            <div class="absolute top-4 left-4">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${badgeColor}">
+                                    ${aula.materia}
+                                </span>
+                            </div>
+                        </a>
+
+                        <div class="p-6 flex flex-col flex-grow">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-medium px-2 py-0.5 rounded ${nivelColor}">
+                                    ${aula.nivel}
+                                </span>
+                                <div class="flex items-center text-slate-400 text-xs">
+                                    <i class="far fa-clock mr-1"></i> ${aula.tempo}
+                                </div>
+                            </div>
+
+                            <a href="${aula.url}" class="group">
+                                <h3 class="text-xl font-bold text-slate-800 mb-2 leading-tight group-hover:text-blue-600 transition-colors">
+                                    ${aula.titulo}
+                                </h3>
+                            </a>
+                            <p class="text-slate-500 text-sm mb-6 line-clamp-3">
+                                ${aula.descricao}
+                            </p>
+
+                            <div class="mt-auto">
+                                <a href="${aula.url}" class="block w-full text-center bg-white border border-slate-200 hover:border-blue-500 hover:text-blue-600 text-slate-600 font-semibold py-3 rounded-xl transition-all shadow-sm hover:shadow-md">
+                                    Acceder a la Clase <i class="fas fa-lock ml-2 text-xs text-slate-400"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+    </script>
+</body>
+</html>
